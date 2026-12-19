@@ -1,5 +1,6 @@
 // "Actualizar SlopPets": the new pets of mascotas/ in the GitHub repo, and the installer of its latest release.
 // Never touches a pet the user already has: one with the same folder or the same name is skipped.
+// No GitHub API (60 calls an hour per IP, often shared): mascotas/index.json and the releases/latest redirect are plain web.
 const fs = require('fs');
 const path = require('path');
 
@@ -8,7 +9,8 @@ const BRANCH = 'main';
 const FOLDER = 'mascotas';
 const SKIP = /(\.bak|\.zip)$|^PROMPT\.txt$/i; // what the installer doesn't share either
 const MAX_FILE = 30e6;
-const HEADERS = { 'User-Agent': 'SlopPets', Accept: 'application/vnd.github+json' };
+const INDEX = 'index.json'; // { id: [files] }, made by npm run mascotas
+const INSTALLER = 'Instalar-SlopPets.exe'; // the name tools/release.js uploads it with
 
 // "0.10.1" > "0.9.3"; a leading v is fine
 function newer(a, b) {
@@ -18,27 +20,36 @@ function newer(a, b) {
   return false;
 }
 
-async function getJson(url, fetcher) {
-  const res = await fetcher(url, { headers: HEADERS });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(res.status === 403 ? 'GitHub pidió esperar un rato (demasiadas consultas). Prueba en unos minutos.' : `GitHub respondió ${res.status}`);
-  return res.json();
-}
-
 async function getBytes(url, fetcher) {
   const res = await fetcher(url, { headers: { 'User-Agent': 'SlopPets' } });
   if (!res.ok) throw new Error(`no pude bajar ${decodeURIComponent(url.split('/').pop())} (${res.status})`);
   return Buffer.from(await res.arrayBuffer());
 }
 
-// { id: [paths] } from the repo tree: mascotas/<id>/<files...>
-function petsInTree(tree) {
+// { id: [files] } of the pets in a folder: what mascotas/index.json holds
+function petsIn(root) {
   const found = {};
-  for (const item of tree || []) {
-    const [top, id, ...rest] = String(item.path).split('/');
-    if (item.type !== 'blob' || top !== FOLDER || !rest.length || !/^[\w.-]+$/.test(id) || id.startsWith('.')) continue;
-    if (rest.some((p) => p === '..' || p.startsWith('.')) || SKIP.test(rest[rest.length - 1]) || item.size > MAX_FILE) continue;
-    (found[id] = found[id] || []).push(rest.join('/'));
+  const walk = (dir, rel) => fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).flatMap((d) => {
+    if (d.name.startsWith('.')) return [];
+    const r = rel ? `${rel}/${d.name}` : d.name;
+    if (d.isDirectory()) return walk(path.join(dir, d.name), r);
+    return SKIP.test(d.name) || fs.statSync(path.join(dir, d.name)).size > MAX_FILE ? [] : [r];
+  });
+  for (const d of fs.readdirSync(root, { withFileTypes: true })) {
+    if (!d.isDirectory() || !/^[\w.-]+$/.test(d.name) || d.name.startsWith('.')) continue;
+    const files = walk(path.join(root, d.name), '');
+    if (files.includes('pet.json')) found[d.name] = files;
+  }
+  return Object.fromEntries(Object.entries(found).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+// The index as it came from the web: only safe ids and paths, never .. or hidden files
+function cleanIndex(index) {
+  const found = {};
+  for (const [id, files] of Object.entries(index && typeof index === 'object' ? index : {})) {
+    if (!/^[\w.-]+$/.test(id) || id.startsWith('.') || !Array.isArray(files)) continue;
+    const ok = files.filter((f) => typeof f === 'string' && f && !f.split('/').some((p) => !p || p === '..' || p.startsWith('.') || /[\\:]/.test(p)) && !SKIP.test(f.split('/').pop()));
+    if (ok.includes('pet.json')) found[id] = ok;
   }
   return found;
 }
@@ -47,13 +58,15 @@ const nameOf = (json, id) => [json && json.displayName, json && json.name].find(
 
 // have: { ids, names } of every pet already here, any case. Returns { added: [{ id, name }], skipped: [names] }.
 async function fetchNewPets({ dest, have, fetcher = fetch, repo = REPO }) {
-  const tree = await getJson(`https://api.github.com/repos/${repo}/git/trees/${BRANCH}?recursive=1`, fetcher);
-  if (!tree) throw new Error(`no encontré ${repo} en GitHub. ¿Es público?`);
-  const ids = new Set([...have.ids].map((s) => s.toLowerCase())), names = new Set([...have.names].map((s) => s.toLowerCase()));
   const raw = (p) => `https://raw.githubusercontent.com/${repo}/${BRANCH}/${p.split('/').map(encodeURIComponent).join('/')}`;
+  const res = await fetcher(raw(`${FOLDER}/${INDEX}`), { headers: { 'User-Agent': 'SlopPets' } });
+  if (res.status === 404) throw new Error(`no encontré las mascotas de ${repo} en GitHub. ¿Es público?`);
+  if (!res.ok) throw new Error(`GitHub respondió ${res.status}`);
+  const index = cleanIndex(await res.json());
+  const ids = new Set([...have.ids].map((s) => s.toLowerCase())), names = new Set([...have.names].map((s) => s.toLowerCase()));
   const added = [], skipped = [];
-  for (const [id, files] of Object.entries(petsInTree(tree.tree))) {
-    if (ids.has(id.toLowerCase()) || !files.includes('pet.json')) { if (ids.has(id.toLowerCase())) skipped.push(id); continue; }
+  for (const [id, files] of Object.entries(index)) {
+    if (ids.has(id.toLowerCase())) { skipped.push(id); continue; }
     const json = JSON.parse((await getBytes(raw(`${FOLDER}/${id}/pet.json`), fetcher)).toString('utf8'));
     const name = nameOf(json, id);
     if (names.has(name.toLowerCase())) { skipped.push(name); continue; }
@@ -76,11 +89,16 @@ async function fetchNewPets({ dest, have, fetcher = fetch, repo = REPO }) {
   return { added, skipped };
 }
 
-// The latest release: { version, url } of its installer, or null if there is none
+// The latest release: { version, url } of its installer, or null if there is none.
+// github.com/<repo>/releases/latest sends to .../releases/tag/<tag>, or to .../releases when there is none.
 async function latestRelease({ fetcher = fetch, repo = REPO } = {}) {
-  const rel = await getJson(`https://api.github.com/repos/${repo}/releases/latest`, fetcher);
-  const exe = rel && (rel.assets || []).find((a) => /\.exe$/i.test(a.name));
-  return exe ? { version: String(rel.tag_name).replace(/^v/i, ''), url: exe.browser_download_url } : null;
+  const res = await fetcher(`https://github.com/${repo}/releases/latest`, { headers: { 'User-Agent': 'SlopPets' } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub respondió ${res.status}`);
+  const tag = /\/releases\/tag\/([^/?#]+)/.exec(res.url || '');
+  if (!tag) return null;
+  const name = decodeURIComponent(tag[1]);
+  return { version: name.replace(/^v/i, ''), url: `https://github.com/${repo}/releases/download/${tag[1]}/${INSTALLER}` };
 }
 
 async function download(url, file, fetcher = fetch) {
@@ -88,4 +106,4 @@ async function download(url, file, fetcher = fetch) {
   return file;
 }
 
-module.exports = { REPO, newer, petsInTree, fetchNewPets, latestRelease, download };
+module.exports = { REPO, INDEX, INSTALLER, newer, petsIn, cleanIndex, fetchNewPets, latestRelease, download };

@@ -2,7 +2,9 @@
 // Builds the installer and publishes it as a GitHub release, so "Actualizar SlopPets" finds it.
 // Before: raise "version" in package.json, commit and push. New pets only need to be pushed in mascotas/.
 const { spawnSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
+const { INSTALLER } = require('../src/update');
 const { version } = require('../package.json');
 
 const root = path.join(__dirname, '..');
@@ -16,10 +18,13 @@ if (run('git', ['status', '--porcelain'], true).stdout.trim()) stop('Hay cambios
 run('git', ['fetch', '--quiet'], true);
 if (run('git', ['rev-list', '--count', '@{u}..HEAD'], true).stdout.trim() !== '0') stop('Hay commits sin subir. Haz git push antes de publicar.');
 
+if (run('npm', ['test'], true).status !== 0) stop('npm test falla (¿falta npm run mascotas?).');
 for (const script of ['package', 'installer']) if (run('npm', ['run', script]).status !== 0) stop(`Falló npm run ${script}.`);
 
 const notes = process.argv.slice(2).join(' ') || `SlopPets ${version}`;
 const sha = run('git', ['rev-parse', 'HEAD'], true).stdout.trim();
-const made = run('gh', ['release', 'create', tag, path.join('dist', 'Instalar SlopPets.exe'), '--title', `SlopPets ${version}`, '--notes', notes, '--target', sha]);
+// a fixed name: the app downloads releases/download/<tag>/Instalar-SlopPets.exe
+fs.copyFileSync(path.join(root, 'dist', 'Instalar SlopPets.exe'), path.join(root, 'dist', INSTALLER));
+const made = run('gh', ['release', 'create', tag, path.join('dist', INSTALLER), '--title', `SlopPets ${version}`, '--notes', notes, '--target', sha]);
 if (made.status !== 0) stop('No pude crear la versión en GitHub.');
 console.log(`\nListo: SlopPets ${version} publicada. "Actualizar SlopPets" ya la ofrece.`);

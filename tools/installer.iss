@@ -45,7 +45,7 @@ Type: filesandordirs; Name: "{app}\resources\app\pets\tanque-t-34"
 ; The app uses nothing from node_modules
 Source: "{#App}\*"; DestDir: "{app}"; Excludes: "\resources\app\node_modules"; Flags: ignoreversion recursesubdirs
 ; A pet whose folder is already there is left alone, whole: one more picture in it would replace its drawing. They stay after uninstalling. Prompts and old pictures stay home.
-Source: "..\mascotas\*"; DestDir: "{%USERPROFILE}\.claude-pets\pets"; Excludes: "*.bak,*.zip,PROMPT.txt"; Check: NewPet; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs
+Source: "..\mascotas\*"; DestDir: "{%USERPROFILE}\.claude-pets\pets"; Excludes: "*.bak,*.zip,PROMPT.txt,\index.json"; Check: NewPet; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs
 #ifdef Familia
 Source: "..\familia\*"; DestDir: "{%USERPROFILE}\.claude-pets\pets"; Excludes: "*.bak,*.zip,PROMPT.txt"; Check: NewPet; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs
 #endif

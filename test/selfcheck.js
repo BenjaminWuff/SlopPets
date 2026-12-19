@@ -477,26 +477,25 @@ assert.ok(fs.readFileSync(path.join(__dirname, '../extension/background.js'), 'u
 }
 
 // update: newer versions, which files of mascotas/ count, new pets without duplicates
-const { newer, petsInTree, fetchNewPets, latestRelease } = require('../src/update');
+const { newer, petsIn, cleanIndex, fetchNewPets, latestRelease, INDEX } = require('../src/update');
 assert.ok(newer('0.10.0', '0.9.9') && newer('v1.0.0', '0.9.0') && newer('0.2.1', '0.2'));
 assert.ok(!newer('0.2.0', '0.2.0') && !newer('0.1.9', '0.2.0'));
-assert.deepStrictEqual(petsInTree([
-  { path: 'mascotas/a/pet.json', type: 'blob', size: 10 }, { path: 'mascotas/a/spritesheet.jpg', type: 'blob', size: 10 },
-  { path: 'mascotas/a/PROMPT.txt', type: 'blob', size: 10 }, { path: 'mascotas/a/old.jpg.bak', type: 'blob', size: 10 },
-  { path: 'mascotas/a', type: 'tree' }, { path: 'mascotas/README.md', type: 'blob', size: 10 },
-  { path: 'mascotas/.x/pet.json', type: 'blob', size: 10 }, { path: 'src/main.js', type: 'blob', size: 10 },
-]), { a: ['pet.json', 'spritesheet.jpg'] });
+assert.deepStrictEqual(cleanIndex({ a: ['pet.json', 'spritesheet.jpg', 'PROMPT.txt', 'old.jpg.bak', '../x.js', '.git/x', 'c:\\x'], '.x': ['pet.json'], 'b/c': ['pet.json'], sin: ['a.jpg'], mal: 'pet.json' }),
+  { a: ['pet.json', 'spritesheet.jpg'] });
+// mascotas/index.json has to match the folder: else "Actualizar" misses pets (fix: npm run mascotas)
+assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mascotas', INDEX), 'utf8')), petsIn(path.join(__dirname, '..', 'mascotas')), 'mascotas/index.json is out of date: npm run mascotas');
 
 (async () => {
+  const index = { nueva: ['pet.json', 'spritesheet.jpg'], 'misma-carpeta': ['pet.json', 'spritesheet.jpg'], 'mismo-nombre': ['pet.json', 'spritesheet.jpg'] };
   const files = {
+    [`mascotas/${INDEX}`]: index,
     'mascotas/nueva/pet.json': JSON.stringify({ displayName: 'Nueva' }), 'mascotas/nueva/spritesheet.jpg': 'img',
     'mascotas/misma-carpeta/pet.json': JSON.stringify({ displayName: 'Otra' }), 'mascotas/misma-carpeta/spritesheet.jpg': 'img',
     'mascotas/mismo-nombre/pet.json': JSON.stringify({ displayName: 'pelusa' }), 'mascotas/mismo-nombre/spritesheet.jpg': 'img',
   };
-  const reply = (status, body) => ({ status, ok: status < 300, json: async () => body, arrayBuffer: async () => Buffer.from(body) });
+  const reply = (status, body, url = '') => ({ status, ok: status < 300, url, json: async () => body, arrayBuffer: async () => Buffer.from(body) });
   const fetcher = async (url) => {
-    if (url.includes('/git/trees/')) return reply(200, { tree: Object.keys(files).map((p) => ({ path: p, type: 'blob', size: 3 })) });
-    if (url.includes('/releases/latest')) return reply(200, { tag_name: 'v0.3.0', assets: [{ name: 'notas.txt' }, { name: 'Instalar.SlopPets.exe', browser_download_url: 'https://x/i.exe' }] });
+    if (url.endsWith('/releases/latest')) return reply(200, '', 'https://github.com/BenjaminWuff/SlopPets/releases/tag/v0.3.0');
     const p = decodeURIComponent(url.split('/main/')[1] || '');
     return p in files ? reply(200, files[p]) : reply(404, '');
   };
@@ -510,7 +509,8 @@ assert.deepStrictEqual(petsInTree([
   assert.strictEqual(fs.readFileSync(path.join(dest, 'Misma-Carpeta', 'pet.json'), 'utf8'), '{"displayName":"Mía"}'); // untouched
   assert.ok(!fs.existsSync(path.join(root, '.actualizando')));
   assert.deepStrictEqual((await fetchNewPets({ dest, have: { ids: ['nueva', 'Misma-Carpeta'], names: ['Nueva', 'pelusa'] }, fetcher })).added, []);
-  assert.deepStrictEqual(await latestRelease({ fetcher }), { version: '0.3.0', url: 'https://x/i.exe' });
+  assert.deepStrictEqual(await latestRelease({ fetcher }), { version: '0.3.0', url: 'https://github.com/BenjaminWuff/SlopPets/releases/download/v0.3.0/Instalar-SlopPets.exe' });
+  assert.strictEqual(await latestRelease({ fetcher: async () => reply(200, '', 'https://github.com/BenjaminWuff/SlopPets/releases') }), null); // none yet
   await assert.rejects(fetchNewPets({ dest, have: { ids: [], names: [] }, fetcher: async () => reply(404, '') }), /público/);
   fs.rmSync(root, { recursive: true, force: true });
   console.log('selfcheck OK');

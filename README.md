@@ -71,10 +71,10 @@ La mascota aparece abajo a la derecha. Si no ves la mascota, busca el ícono en 
 
 Clic derecho → **Actualizar SlopPets**:
 
-1. Trae las mascotas nuevas de `mascotas/` en GitHub (rama `main`) a `~/.claude-pets/pets`. Se salta las que ya tienes con la misma carpeta o el mismo nombre (sin importar mayúsculas), y nunca reemplaza ni borra una tuya.
+1. Trae las mascotas nuevas de `mascotas/` en GitHub (rama `main`, según `mascotas/index.json`) a `~/.claude-pets/pets`. Se salta las que ya tienes con la misma carpeta o el mismo nombre (sin importar mayúsculas), y nunca reemplaza ni borra una tuya.
 2. Si el último *Release* de GitHub tiene una versión mayor que la instalada, ofrece actualizar: baja su instalador, lo corre en silencio y SlopPets vuelve sola. Con `npm start` solo avisa (se actualiza con `git pull`).
 
-Necesita que el repo sea público. La lógica está en `src/update.js`.
+Necesita que el repo sea público. No usa la API de GitHub (que limita a 60 consultas por hora), sino archivos y páginas normales. La lógica está en `src/update.js`.
 
 **Publicar una versión:** sube `version` en `package.json`, haz commit y push, y corre:
 
@@ -82,7 +82,7 @@ Necesita que el repo sea público. La lógica está en `src/update.js`.
 npm run release -- "qué trae de nuevo"
 ```
 
-Arma el instalador y lo sube como *Release* con `gh`. Para mascotas nuevas basta subirlas a `mascotas/` (carpeta con `pet.json` y su imagen), sin nueva versión.
+Arma el instalador y lo sube como *Release* con `gh`. **Mascotas nuevas para todos:** copia su carpeta (con `pet.json` y su imagen) a `mascotas/`, corre `npm run mascotas` (actualiza `mascotas/index.json`; `npm test` falla si se te olvida), y haz commit y push. No hace falta una versión nueva. Las familiares van en `familia/`, nunca en `mascotas/`.
 
 ## Conectarla a Claude Code o a Codex
 

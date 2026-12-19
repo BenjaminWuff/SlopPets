@@ -1,0 +1,26 @@
+{
+  "bob-esponja": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "don-sonda": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "hatsune-miku": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "kasane-teto": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "perrita-m": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "tanque-t-34": [
+    "pet.json",
+    "spritesheet.jpeg"
+  ]
+}
