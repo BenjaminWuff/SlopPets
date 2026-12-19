@@ -333,6 +333,8 @@ const HELD = [/^La sorpresa/, /hacia la izquierda/, /hacia la derecha/, /^Digno 
 const ask = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-')), { upgradePrompt, upgradeImage } = require('../src/create-pet');
 for (const move of ['walk', 'roll', 'fly']) for (const upgrade of [false, true]) {
   const dir = createPetFolder(ask, { name: move, move, actions: { walking: 'corre rapido' } }), text = upgrade ? upgradePrompt({ dir, name: 'Uno', json: { move } }) : fs.readFileSync(path.join(dir, 'PROMPT.txt'), 'utf8');
+  for (const rule of ['SIEMPRE HACIA LA DERECHA', 'BOCA CERRADA', 'ANIMACIÓN FLUIDA', 'miran todas a la derecha']) assert.ok(text.includes(rule), move + rule);
+  if (upgrade) assert.ok(text.includes('están MAL hechos: no los copies') && !/menos poses|tiene 4 filas/.test(text)); // the old sheet may have 24 poses too, or still show its walk (webp)
   assert.ok(!/undefined|\[object/.test(text) && text.includes('CUERPO COMPLETO') && text.includes('Forma de moverse: corre rapido.'));
   const asked = {};
   for (const [, n, line] of text.slice(text.indexOf('\nFILA 1\n')).matchAll(/^(\d+)\. (.+)$/gm)) asked[n] = line;
@@ -474,6 +476,25 @@ assert.ok(fs.readFileSync(path.join(__dirname, '../extension/background.js'), 'u
     party.pets.forEach((p, i) => { if (!p.gone) assert.deepStrictEqual([p.x, p.y, p.up], [places[i].x, places[i].y, 0], what); });
     if (!cut) assert.ok(talk >= 2 && (scene !== 'baile' || together), what);
   }
+}
+
+// family installer: its phrases and left-out pets are taken once, and never over what the user chose
+{
+  const { adoptFamily } = require('../src/familia');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'familia-')), file = path.join(dir, 'familia.json'), frases = path.join(dir, 'frases.json');
+  const extra = { skip: ['b'], templates: [{ id: 't1', name: 'Uno', phrases: [{ time: '', days: 'all', text: 'hola' }] }, { id: 't2', name: 'Dos', phrases: [] }], phrases: { p: 't1', q: 't2' } };
+  const config = { deleted: ['a'], phrases: { q: 'default' } };
+  assert.strictEqual(adoptFamily(config, file, frases), false);
+  fs.writeFileSync(file, JSON.stringify(extra));
+  phrases.addTemplates([{ id: 't1', name: 'Mía', phrases: [] }], frases);
+  for (let i = 0; i < 2; i++) { // installed twice
+    fs.writeFileSync(file, JSON.stringify(extra));
+    assert.strictEqual(adoptFamily(config, file, frases), true);
+    assert.ok(!fs.existsSync(file));
+    assert.deepStrictEqual(config, { deleted: ['a', 'b'], phrases: { p: 't1', q: 'default' } });
+    assert.deepStrictEqual(phrases.listTemplates(frases).map((x) => x.name).slice(1), ['Mía', 'Dos']);
+  }
+  fs.rmSync(dir, { recursive: true });
 }
 
 // update: newer versions, which files of mascotas/ count, new pets without duplicates

@@ -10,22 +10,31 @@ function makeCard(pet) {
   canvas.setAttribute('aria-hidden', 'true');
   name.textContent = name.title = pet.name;
   const button = (className) => { const b = document.createElement('button'); b.type = 'button'; b.className = className; b.onclick = () => act(b.dataset.what, pet.id); actions.append(b); return b; };
-  const summon = button('summon'), save = button('quiet'), remove = button('remove');
+  const summon = button('summon'), save = button('quiet'), main = button('main');
   save.textContent = 'Exportar';
   save.dataset.what = 'export';
   save.setAttribute('aria-label', `Exportar a ${pet.name}`);
-  remove.textContent = '×';
-  remove.title = 'Borrar';
-  remove.setAttribute('aria-label', `Borrar a ${pet.name}`);
-  remove.onclick = () => askDelete(pet);
-  remove.hidden = !pet.mine; // the one of the app always stays
-  stage.append(canvas, badge, remove);
+  main.textContent = 'Hacer principal';
+  main.dataset.what = 'main';
+  main.title = 'La principal reacciona a Claude y Codex, dice las frases del día y recibe las visitas';
+  main.setAttribute('aria-label', `Hacer principal a ${pet.name}`);
+  stage.append(canvas, badge);
   root.append(stage, name, actions);
+  root.addEventListener('contextmenu', (e) => { e.preventDefault(); window.pet.galleryMenu(pet.id); });
   petPlayer(canvas, pet).ready.then((ok) => { if (!ok) stage.classList.add('broken'); });
-  return { root, badge, summon, url: pet.sheetUrl, name: pet.name };
+  return { root, badge, summon, main, url: pet.sheetUrl, name: pet.name };
 }
 
-function show({ pets, max }) {
+function showUpdate(update) {
+  $('update').hidden = !update;
+  if (!update) return;
+  $('update-text').textContent = `Hay una versión nueva de SlopPets: ${update.version}`;
+  $('update-go').textContent = update.label;
+  $('update-go').disabled = update.busy;
+}
+
+function show({ pets, max, update }) {
+  showUpdate(update);
   const on = pets.filter((p) => p.on).length;
   $('count').textContent = `${on} de ${max} en pantalla`;
   for (const id of [...cards.keys()]) if (!pets.some((p) => p.id === id)) { cards.get(id).root.remove(); cards.delete(id); }
@@ -35,6 +44,7 @@ function show({ pets, max }) {
     if (!c) cards.set(p.id, c = makeCard(p));
     c.root.classList.toggle('on', p.on);
     c.badge.textContent = p.main ? 'Principal' : p.on ? 'En pantalla' : '';
+    c.main.hidden = !p.on || p.main;
     c.summon.dataset.what = p.on ? 'out' : 'summon';
     c.summon.textContent = p.on ? 'Sacar' : 'Invocar';
     c.summon.setAttribute('aria-label', `${c.summon.textContent} a ${p.name}`);
@@ -54,13 +64,21 @@ function filter() {
 }
 
 const act = async (what, id) => show(await window.pet.galleryDo(what, id));
-function askDelete(pet) {
-  const sure = $('sure');
-  $('sure-title').textContent = `¿Borrar a ${pet.name} para siempre?`;
+// Asked from the right-click of a pet, here or on the screen. Enter cancels: it is the first button.
+function askDelete({ id, name }) {
+  const sure = $('sure'), check = $('sure-check');
+  $('sure-title').textContent = `¿Borrar a ${name}?`;
+  $('sure-label').textContent = `Sí, quiero borrar a ${name}`;
+  check.checked = false;
+  $('sure-yes').disabled = true;
   sure.returnValue = '';
-  sure.onclose = () => { if (sure.returnValue === 'yes') act('delete', pet.id); };
-  sure.showModal();
+  sure.onclose = () => { if (sure.returnValue === 'yes' && check.checked) act('delete', id); };
+  if (!sure.open) sure.showModal();
 }
+$('sure-check').addEventListener('change', (e) => { $('sure-yes').disabled = !e.target.checked; });
+window.pet.onGalleryDelete(askDelete);
+window.pet.onGalleryUpdate(showUpdate);
+$('update-go').addEventListener('click', () => window.pet.updateApp());
 const refresh = async () => show(await window.pet.gallery());
 $('search').addEventListener('input', filter);
 $('import').addEventListener('click', () => act('import'));

@@ -16,13 +16,21 @@
     <button type="button" id="import">Importar mascota</button>
     <button type="button" id="create" class="primary">Crear mascota</button>
   </header>
+  <section id="update" class="update" aria-label="Versión nueva" hidden>
+    <div><strong id="update-text"></strong><p>Se descarga, se instala y vuelve a abrirse sola. Tus mascotas no se tocan.</p></div>
+    <button type="button" id="update-go" class="primary"></button>
+  </section>
   <main id="pets" class="grid"></main>
   <p id="empty" class="empty" hidden></p>
   <dialog id="sure" aria-labelledby="sure-title" aria-describedby="sure-text">
     <form method="dialog">
       <h2 id="sure-title"></h2>
-      <p id="sure-text">Desaparece de SlopPets, con su imagen y sus poses. Lo único que queda es su carpeta en la Papelera de Windows, hasta que la vacíes.</p>
-      <div class="row"><button value="" autofocus>Cancelar</button><button value="yes" class="danger">Borrar para siempre</button></div>
+      <div id="sure-text">
+        <p>Si solo quieres que no esté en pantalla, cancela y usa <strong>Sacar</strong>.</p>
+        <p>Su carpeta, con la imagen y sus poses, se va a la Papelera de Windows. La puedes restaurar desde ahí mientras no la vacíes.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="sure-check"><span id="sure-label"></span></label>
+      <div class="row"><button value="" autofocus>Cancelar</button><button id="sure-yes" value="yes" class="danger" disabled>Borrar definitivamente</button></div>
     </form>
   </dialog>
   <script src="layout.js"></script>

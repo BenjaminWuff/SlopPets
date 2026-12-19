@@ -1,11 +1,31 @@
 {
+  "arenita": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
   "bob-esponja": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "bulbasaur": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "calamardo": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "charmander": [
     "pet.json",
     "spritesheet.jpg"
   ],
   "don-sonda": [
     "pet.json",
     "spritesheet.jpg"
+  ],
+  "goku": [
+    "pet.json",
+    "spritesheet.webp"
   ],
   "hatsune-miku": [
     "pet.json",
@@ -15,7 +35,31 @@
     "pet.json",
     "spritesheet.jpg"
   ],
+  "patricio-estrella": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
   "perrita-m": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "pidgeot": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "pikachu": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "sonic": [
+    "pet.json",
+    "spritesheet.jpg"
+  ],
+  "spin": [
+    "pet.json",
+    "spritesheet.png"
+  ],
+  "squirtle": [
     "pet.json",
     "spritesheet.jpg"
   ],

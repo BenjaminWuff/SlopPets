@@ -59,8 +59,14 @@ function saveTemplate({ id, name, phrases } = {}, file = FILE) {
   return clean;
 }
 
+// Templates that come with their id (the family installer); the ones already here stay as they are.
+function addTemplates(list, file = FILE) {
+  const templates = load(file), fresh = list.filter((t) => !templates.some((h) => h.id === t.id));
+  if (fresh.length) store(file, [...templates, ...fresh]);
+}
+
 function removeTemplate(id, file = FILE) {
   store(file, load(file).filter((t) => t.id !== id));
 }
 
-module.exports = { listTemplates, getTemplate, saveTemplate, removeTemplate };
+module.exports = { listTemplates, getTemplate, saveTemplate, addTemplates, removeTemplate };

@@ -101,8 +101,17 @@ async function latestRelease({ fetcher = fetch, repo = REPO } = {}) {
   return { version: name.replace(/^v/i, ''), url: `https://github.com/${repo}/releases/download/${tag[1]}/${INSTALLER}` };
 }
 
-async function download(url, file, fetcher = fetch) {
-  fs.writeFileSync(file, await getBytes(url, fetcher));
+// onProgress: 0 to 100. The file gets its name only when it is whole.
+async function download(url, file, { fetcher = fetch, onProgress = () => {} } = {}) {
+  const res = await fetcher(url, { headers: { 'User-Agent': 'SlopPets' } });
+  if (!res.ok) throw new Error(`no pude bajar la versión nueva (${res.status})`);
+  const total = Number(res.headers.get('content-length')) || 0, part = `${file}.part`, out = fs.openSync(part, 'w');
+  let got = 0;
+  try {
+    for await (const chunk of res.body) { fs.writeSync(out, chunk); got += chunk.length; if (total) onProgress(Math.floor((got / total) * 100)); }
+  } finally { fs.closeSync(out); }
+  if (total && got !== total) throw new Error('la descarga llegó incompleta. Intenta de nuevo.');
+  fs.renameSync(part, file);
   return file;
 }
 

@@ -1,0 +1,7 @@
+{
+  "id": "squirtle",
+  "displayName": "Squirtle",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk"
+}

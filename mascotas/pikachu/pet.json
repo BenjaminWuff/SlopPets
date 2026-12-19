@@ -1,0 +1,7 @@
+{
+  "id": "pikachu",
+  "displayName": "Pikachu",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk"
+}

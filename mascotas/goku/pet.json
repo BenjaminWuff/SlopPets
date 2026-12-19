@@ -1,0 +1,8 @@
+{
+  "id": "goku",
+  "displayName": "Goku",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "fly",
+  "spritesheetPath": "spritesheet.webp"
+}

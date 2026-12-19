@@ -1,0 +1,8 @@
+{
+  "id": "sonic",
+  "displayName": "Sonic",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk",
+  "spritesheetPath": "spritesheet.jpg"
+}

@@ -67,6 +67,12 @@ const MOVES = {
   },
 };
 
+// For the 8 frames of every way of moving. To the right only: the app mirrors them to go left, so one that looks left would walk backwards.
+const MOVING = `REGLAS DE ESTOS 8 CUADROS (mandan sobre cualquier otra indicación, también sobre la descripción del personaje):
+- SIEMPRE HACIA LA DERECHA: en los 8, la cara, el cuerpo y el avance apuntan al borde derecho de la imagen. Ninguno mira a la izquierda, de frente ni hacia atrás, y la fila 3 mira al mismo lado que la fila 2. No dibujes la versión hacia la izquierda: el programa la hace solo, como espejo.
+- BOCA CERRADA: si tiene boca, va cerrada y exactamente igual en los 8, aunque en la pose 1 la tenga abierta. Mientras se mueve no habla, no grita, no se ríe, no jadea ni muestra los dientes o la lengua.
+- ANIMACIÓN FLUIDA: cada cuadro continúa el movimiento del anterior con un cambio pequeño y parejo, sin saltos ni poses repetidas, y del 12 al 5 sigue igual de suave. La cabeza y el torso quedan en el mismo punto de su cuadro: avanza como en una cinta de correr.`;
+
 // The one sheet with everything. Pose order = SHEETS[24] in motion.js. who: the paragraphs about the character; a: what it does, by action.
 const sheetPrompt = (who, m, walking, a) => `Dibuja UNA hoja de sprites (sprite sheet) para ANIMAR una mascota de escritorio.
 
@@ -99,6 +105,7 @@ FILAS 2 Y 3: ${m.title}. Son 8 cuadros seguidos de una sola animación que se re
 ${m.how}
 ${m.frames.map((f, i) => `${i + 5}. ${f}`).join('\n')}
 ${m.same}
+${MOVING}
 
 FILA 4
 Su gracia, la acción que lo hace único, es: ${a.gag}. Muéstrala en 3 cuadros:
@@ -120,7 +127,7 @@ FILA 6: LO AGARRAN. Una mano invisible lo tomó desde arriba, por la nuca o la p
 23. Patalea para el otro lado: el cuerpo se balancea hacia la derecha, con la misma furia, ahora reclamando a gritos.
 24. Digno y ofendido: cuelga quieto, de brazos cruzados (si tiene brazos), con una ceja levantada y mirando de reojo con cara de "¿ya terminaste?".
 
-Antes de entregar, revisa como animador: son 24 poses en 6 filas de 4, en orden, todas de cuerpo completo, ninguna cortada, ninguna con sombra, las 8 de moverse son distintas, y al pasar de una a otra el personaje no cambia de tamaño ni de diseño.
+Antes de entregar, revisa como animador: son 24 poses en 6 filas de 4, en orden, todas de cuerpo completo, ninguna cortada, ninguna con sombra, las 8 de moverse son distintas, miran todas a la derecha y tienen la boca cerrada, y al pasar de una a otra el personaje no cambia de tamaño ni de diseño.
 `;
 
 function promptText(name, look, move, actions) {
@@ -138,8 +145,8 @@ function upgradePrompt(pet) {
   try { first = fs.readFileSync(path.join(pet.dir, 'PROMPT.txt'), 'utf8'); } catch {}
   const [, walking] = / Forma de moverse: (.+)\.$/m.exec(first) || [], m = MOVES[Object.hasOwn(MOVES, pet.json.move) ? pet.json.move : 'walk'];
   const same = (what) => `lo mismo que hace en la hoja adjunta cuando ${what}`;
-  return sheetPrompt(`PERSONAJE: es exactamente el de la imagen adjunta${pet.name ? ` (${pet.name})` : ''}. La adjunta es su hoja de sprites actual, con menos poses: copia su cara, colores, ropa, proporciones, estilo de dibujo y grosor del contorno. No lo rediseñes.
-QUÉ HACER CON LA HOJA ADJUNTA: esta hoja nueva la REEMPLAZA, así que tiene que traer todo. Las poses que ya existen (quieto, gesto, saludo, espera, su gracia, revisando, trabajando y algo sale mal) vuelve a dibujarlas con la misma idea, cara y objetos, en su lugar nuevo. Los 8 cuadros de moverse y los 4 de cuando lo agarran son NUEVOS. El espacio vacío de la adjunta es donde iba su forma de moverse: lo borré a propósito, para que la inventes desde cero con las instrucciones de las filas 2 y 3. Si en alguna pose de la adjunta le faltan las piernas o está cortado, dibújalo completo. No copies su distribución: la adjunta tiene 4 filas y esta tiene 6.
+  return sheetPrompt(`PERSONAJE: es exactamente el de la imagen adjunta${pet.name ? ` (${pet.name})` : ''}. La adjunta es su hoja de sprites actual: copia su cara, colores, ropa, proporciones, estilo de dibujo y grosor del contorno. No lo rediseñes.
+QUÉ HACER CON LA HOJA ADJUNTA: esta hoja nueva la REEMPLAZA, así que tiene que traer todo. Las poses que ya existen (quieto, gesto, saludo, espera, su gracia, revisando, trabajando, algo sale mal y, si los trae, los 4 cuadros en que lo agarran) vuelve a dibujarlas con la misma idea, cara y objetos, en el lugar que indica este texto. Los 8 cuadros de moverse son NUEVOS: invéntalos desde cero con las instrucciones de las filas 2 y 3. El espacio vacío de la adjunta es donde iban y lo borré a propósito; si todavía los ves, están MAL hechos: no los copies, ni su dirección, ni su boca, ni sus piernas. Si en alguna pose de la adjunta le faltan las piernas o está cortado, dibújalo completo. La adjunta puede tener menos filas: la distribución que vale es la de este texto, 6 filas de 4.
 CUERPO: ${m.body}`, m, walking, {
     idle: 'el mismo gesto de la segunda pose de la hoja adjunta', waving: same('saluda'), waiting: same('espera'),
     gag: 'la misma escena de la hoja adjunta, en los 3 cuadros justo antes del de revisar',

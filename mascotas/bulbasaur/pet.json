@@ -1,0 +1,7 @@
+{
+  "id": "bulbasaur",
+  "displayName": "Bulbasaur",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk"
+}

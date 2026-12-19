@@ -1,0 +1,8 @@
+{
+  "id": "spin",
+  "displayName": "Spin",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk",
+  "spritesheetPath": "spritesheet.png"
+}

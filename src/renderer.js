@@ -105,7 +105,7 @@ function wearHat(src, sx, sy, sw, sh, rest, left, top, k, cx, base) {
 
 // ---- Mood: Friday afternoon and naps
 const FRI = window.PetClock.FRIDAY, any = (list) => list[Math.floor(Math.random() * list.length)];
-const NAP_AGAIN_MS = 5 * 60e3;
+const NAP_AGAIN_MS = 100e3; // awake at least this long: as NAP_AFTER in main.js
 const WAKE = ['¿Qué? No, si estaba pensando.', 'Estaba en una reunión. Por dentro.', 'No dormía. Descansaba los ojos.', '¿Ya es viernes? ¿No? Cinco minutos más.'];
 let friday = false, asleep = false, awakeSince = -Infinity, nextZ = 0;
 const wearing = () => { hat = asleep ? 'night' : friday ? 'party' : null; };
@@ -405,6 +405,7 @@ function registerClick() {
 
 window.pet.onBubble((on) => { bubbleOn = on; if (!on) say(null); });
 
+window.pet.onSay((text) => { if (base !== 'waiting' && !asleep) say(text); }); // news of the app itself: a question of the AI goes first
 window.pet.onEvent((a) => {
   lastEvent = performance.now();
   stopWalk();

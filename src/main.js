@@ -15,6 +15,7 @@ const { wanderStep } = require('./wander');
 const { isFriday } = require('./clock');
 const { ASSISTANTS, isConnected, connect } = require('./hooks');
 const { listTemplates, getTemplate, saveTemplate, removeTemplate } = require('./phrases');
+const { adoptFamily } = require('./familia');
 const { CELL_W, CELL_H, PAD_X } = require('./layout');
 
 const PORT = Number(process.env.CLAUDE_PETS_PORT) || 47821;
@@ -53,6 +54,16 @@ function loadConfig() {
 }
 function saveConfig() {
   try { fs.writeFileSync(CONFIG, JSON.stringify(config, null, 2)); } catch (err) { console.error('config', err); }
+}
+
+// The uninstaller runs SlopPets.exe --desconectar: the AIs stop calling a pet that is gone. Which ones is kept in config,
+// to connect them again if SlopPets comes back. With another copy open, the lock above ends this first: that one still listens.
+const LEAVING = process.argv.includes('--desconectar');
+if (LEAVING) {
+  loadConfig();
+  const was = Object.keys(ASSISTANTS).filter(isConnected), off = was.filter((id) => { try { connect(id, false); return true; } catch (err) { console.error(id, err); return false; } });
+  if (off.length) { config.reconnect = off; saveConfig(); }
+  app.exit(0);
 }
 
 // Saved position, or bottom-right of the primary screen if it is off every display now.
@@ -222,32 +233,64 @@ async function importFromFile(parent) {
   } catch (err) { dialog.showErrorBox('No pude importarla', err.message); }
 }
 
-// "Actualizar SlopPets": first the new pets of the repo (never one the user already has), then the app from the latest release.
-let updating = false;
+// ---- Updates. The app looks for a newer release by itself; one click on "¡Actualízame…!" brings the new pets of the repo
+// (never one the user already has, nor one they deleted), downloads the installer and runs it. SlopPets closes and comes back alone.
+const CHECK_EVERY = 6 * 3600e3, UPDATE_LABEL = '¡Actualízame, nueva versión!';
+let update = null, updating = null; // the newer release, if any; and what it is doing now, in words
+const updateState = () => (update ? { version: update.version, label: updating || UPDATE_LABEL, busy: !!updating } : null);
+function updateStep(text) {
+  if (text === updating) return;
+  updating = text;
+  if (windows.gallery) windows.gallery.webContents.send('gallery-update', updateState());
+}
+
+async function checkUpdate() {
+  if (updating || !app.isPackaged) return; // with npm start it is updated with git pull
+  let release;
+  try { release = await latestRelease(); } catch { return; } // no internet: next time
+  if (updating || !release || !newer(release.version, update ? update.version : app.getVersion())) return;
+  update = release;
+  updateStep(null);
+  if (windows.gallery) windows.gallery.webContents.send('gallery-update', updateState());
+  if (win && Date.now() >= quietUntil && !aiBusy()) win.webContents.send('say', '¡Hay una versión nueva! Clic derecho y actualízame.');
+}
+
+async function bringNewPets() {
+  const here = [...discoverPets(), ...pendingPets(USER_PETS)];
+  let folders = [];
+  try { folders = fs.readdirSync(USER_PETS); } catch { /* none yet */ }
+  const { added } = await fetchNewPets({ dest: USER_PETS, have: { ids: [...here.map((p) => p.id), ...folders, ...(config.deleted || [])], names: here.map((p) => p.name) } });
+  if (added.length) refreshPets();
+  return added;
+}
+
 async function updateApp() {
   if (updating) return;
-  updating = true;
+  updateStep('Buscando…');
   const say = (message, detail, type = 'info') => dialog.showMessageBox({ type, title: 'Actualizar SlopPets', message, detail });
+  let leaving = false;
   try {
-    const here = [...discoverPets(), ...pendingPets(USER_PETS)];
-    let folders = [];
-    try { folders = fs.readdirSync(USER_PETS); } catch { /* none yet */ }
-    const { added } = await fetchNewPets({ dest: USER_PETS, have: { ids: [...here.map((p) => p.id), ...folders], names: here.map((p) => p.name) } });
-    if (added.length) refreshPets();
+    const added = await bringNewPets().catch((err) => { if (update) return []; throw err; }); // the app matters more
+    const release = await latestRelease().catch((err) => { if (update) return update; throw err; });
     const petsNote = added.length ? `${added.length === 1 ? 'Llegó una mascota nueva' : `Llegaron ${added.length} mascotas nuevas`}: ${added.map((p) => p.name).join(', ')}. Invócalas en clic derecho → Invocar mascota…` : 'No hay mascotas nuevas.';
-    const release = await latestRelease();
-    if (!release || !newer(release.version, app.getVersion())) return say(`Ya tienes la última versión (${app.getVersion()}).`, petsNote);
-    if (!app.isPackaged) return say(`Hay una versión nueva (${release.version}).`, `${petsNote}\n\nEsta copia corre con npm start: actualízala con git pull.`);
-    const { response } = await dialog.showMessageBox({ type: 'question', title: 'Actualizar SlopPets', buttons: ['Actualizar ahora', 'Más tarde'], defaultId: 0, cancelId: 1,
-      message: `Hay una versión nueva: ${release.version} (tienes la ${app.getVersion()}).`, detail: `${petsNote}\n\nSlopPets se cierra un momento y vuelve sola. Tus mascotas y tu configuración no se tocan.` });
-    if (response !== 0) return;
-    const file = await download(release.url, path.join(app.getPath('temp'), `SlopPets-${release.version}.exe`));
-    spawn(file, ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], { detached: true, stdio: 'ignore' }).unref();
+    if (!release || !newer(release.version, app.getVersion())) { update = null; say(`Ya tienes la última versión (${app.getVersion()}).`, petsNote); return; }
+    if (!app.isPackaged) { say(`Hay una versión nueva (${release.version}).`, `${petsNote}\n\nEsta copia corre con npm start: actualízala con git pull.`); return; }
+    update = release;
+    const file = await download(release.url, path.join(app.getPath('temp'), `SlopPets-${release.version}.exe`), { onProgress: (n) => updateStep(`Descargando… ${n}%`) });
+    updateStep('Instalando…');
+    // SOLOAPP: no pets from the installer, they came above
+    let setup;
+    try {
+      setup = spawn(file, ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SOLOAPP=1'], { detached: true, stdio: 'ignore' });
+      await new Promise((ok, no) => { setup.once('spawn', ok); setup.once('error', no); });
+    } catch { throw new Error('Windows no dejó abrir el instalador; a veces es el antivirus. Intenta de nuevo en un rato.'); }
+    setup.unref();
+    leaving = true;
     setTimeout(() => app.quit(), 500); // the installer would close it anyway, and opens it again when done
   } catch (err) {
-    say('No pude actualizar.', err.message, 'error');
+    say('No pude actualizar.', `${err.message}\n\nSigues con la versión ${app.getVersion()}, que funciona igual.`, 'error');
   } finally {
-    updating = false;
+    if (!leaving) updateStep(null);
   }
 }
 
@@ -280,6 +323,12 @@ function openWebWindow() {
 
 // Claude Code comes connected: once per PC, saying so. If they disconnect it later, it stays that way.
 function connectClaudeOnce() {
+  const back = config.reconnect || []; // installed again: as it was before uninstalling
+  if (back.length) {
+    delete config.reconnect;
+    saveConfig();
+    for (const id of back) if (ASSISTANTS[id] && !isConnected(id) && fs.existsSync(path.dirname(ASSISTANTS[id].file()))) connectAssistant(id, true);
+  }
   if (config.claudeOffered || !fs.existsSync(path.dirname(ASSISTANTS.claude.file()))) return; // not installed yet: next start
   config.claudeOffered = true;
   saveConfig();
@@ -298,22 +347,22 @@ const canUpgrade = (pet) => pet.art === 'poses' && path.dirname(pet.dir) === USE
 // Only pets of the user's own folder, and not the ones of the app: those would come back.
 const canDelete = (pet) => path.dirname(pet.dir) === USER_PETS && !bundledPets().some((p) => p.id.toLowerCase() === pet.id.toLowerCase());
 
-// Always asks.
-async function deletePet(pet) {
-  const { name } = pet;
-  const { response } = await dialog.showMessageBox({
-    type: 'warning', title: 'Borrar mascota', message: `¿Borrar a ${name}?`,
-    detail: 'Su carpeta, con la imagen y el prompt, se va a la Papelera de reciclaje. Si te arrepientes, la puedes restaurar desde ahí.',
-    buttons: ['Borrar', 'Cancelar'], defaultId: 1, cancelId: 1, noLink: true,
-  });
-  if (response === 0) await removePet(pet);
+// Always asks, in the window of the pets and in its look (gallery.js): the button stays off until the box is checked, so never by a slip.
+function deletePet({ id, name }) {
+  openGallery();
+  const page = windows.gallery.webContents, ask = () => page.send('gallery-delete', { id, name });
+  if (page.isLoading()) page.once('did-finish-load', ask); else ask();
 }
+// What can be deleted: the user's own pets, also those still waiting for their picture
+const deletable = () => [...pets.filter(canDelete), ...pendingPets(USER_PETS)];
 
 // Goes to the recycle bin, so it can be undone.
 async function removePet({ id, name }) {
+  const drawn = pets.some((p) => p.id === id);
   try { await shell.trashItem(path.join(USER_PETS, id)); } catch (err) {
     return dialog.showErrorBox('No pude borrarla', `${name} sigue en su carpeta. ${err.message}`);
   }
+  if (drawn) { config.deleted = [...new Set([...(config.deleted || []), id])]; saveConfig(); } // so updating doesn't bring it back
   const wasCurrent = currentPet()?.id === id;
   endVisit(); // the guest could be the deleted one
   pets = discoverPets();
@@ -337,6 +386,7 @@ function buildMenu(on) {
   const setting = (label, key, checked, after = () => {}) => ({ label, type: 'checkbox', checked, click: (item) => { config[key] = item.checked; saveConfig(); after(item.checked); } });
   // Short on purpose: the daily things here, the rest one level down.
   return Menu.buildFromTemplate([
+    ...(update ? [{ label: updating || UPDATE_LABEL, enabled: !updating, click: updateApp }, line] : []),
     {
       label: 'Jugar',
       submenu: [
@@ -354,14 +404,7 @@ function buildMenu(on) {
           click: (item) => { setVisible(true); fridayByHand = item.checked; checkFriday(); } },
       ],
     },
-    {
-      label: 'Cambiar mascota',
-      submenu: pets.length
-        ? pets.map((p) => ({ label: p.name, type: 'radio', checked: pet && p.id === pet.id,
-            click: () => choosePet(p.id) }))
-        : [{ label: 'No hay mascotas', enabled: false }],
-    },
-    { label: 'Invocar mascota…', click: () => openWindow('gallery', 'Invocar mascota') },
+    { label: 'Invocar mascota…', click: openGallery },
     { label: 'Crear mascota…', click: openCreator },
     line,
     {
@@ -373,7 +416,7 @@ function buildMenu(on) {
         { label: target ? `Exportar ${target.name}…` : 'Exportar…', enabled: !!target, click: () => exportToFile(target) },
         { label: 'Abrir carpeta', click: () => { fs.mkdirSync(USER_PETS, { recursive: true }); shell.openPath(USER_PETS); } },
         line,
-        { label: 'Borrar', enabled: mine.length > 0, submenu: mine.map((p) => ({ label: `${p.name}…`, click: () => deletePet(p) })) },
+        { label: 'Borrar definitivamente', enabled: mine.length > 0, submenu: mine.map((p) => ({ label: `${p.name}…`, click: () => deletePet(p) })) },
       ],
     },
     {
@@ -431,7 +474,7 @@ function buildMenu(on) {
         { label: `SlopPets ${app.getVersion()}`, enabled: false },
       ],
     },
-    { label: updating ? 'Actualizando…' : 'Actualizar SlopPets', enabled: !updating, click: updateApp },
+    ...(update ? [] : [{ label: updating || 'Actualizar SlopPets', enabled: !updating, click: updateApp }]),
     line,
     ...(clicked && crew.length ? [{ label: `Sacar a ${clicked.name}`, click: () => takeOut(on) }] : []),
     { label: win && win.isVisible() ? 'Ocultar' : 'Mostrar', accelerator: TOGGLE_KEY, registerAccelerator: false,
@@ -483,6 +526,8 @@ function openWindow(page, title, { query, ...options } = {}) {
   w.on('closed', () => { if (windows[page] === w) delete windows[page]; });
 }
 
+// Rows of 5, always: wide enough for them, and never so narrow that the buttons don't fit
+const openGallery = () => openWindow('gallery', 'Invocar mascota', { width: Math.min(1180, screen.getPrimaryDisplay().workArea.width - 40), minWidth: 900 });
 const openCreator = () => openWindow('creator', 'Crear mascota');
 
 let friday = false, fridayByHand = null, fridayClock = false, awayTold = false;
@@ -498,7 +543,7 @@ function checkFriday() {
 }
 
 // Nobody at the PC for a while: the pet may fall asleep; and it wakes up when someone is back.
-const NAP_AFTER = 5 * 60; // seconds
+const NAP_AFTER = 100; // seconds; NAP_AGAIN_MS in renderer.js goes with it
 function watchAway() {
   const seconds = powerMonitor.getSystemIdleTime(), away = config.naps !== false && seconds >= NAP_AFTER;
   if (away || awayTold) toAll('away', away ? seconds : 0);
@@ -882,8 +927,7 @@ ipcMain.on('arcade-step', (e, { pets: moves, panel, score, over }) => {
 });
 
 // ---- Visits: another pet, in its own window (the same page), led from here by visit.js.
-const VISIT_EVERY = [20, 45], VISIT_EVERY_FRIDAY = [8, 18]; // minutes between visits that come on their own
-const QUIET_BEFORE_VISIT = 2;      // minutes without news from Claude Code
+const VISIT_EVERY = [3, 20], VISIT_EVERY_FRIDAY = [2, 10]; // minutes between visits that come on their own
 let lastEventAt = 0, nextVisitAt = 0;
 function planVisit() {
   const [from, to] = friday ? VISIT_EVERY_FRIDAY : VISIT_EVERY;
@@ -892,8 +936,8 @@ function planVisit() {
 
 function visitsOnTheirOwn() {
   if (Date.now() < nextVisitAt) return;
-  if (config.visits === false || crew.length || visit || ball || menuOpen || awayTold || !win.isVisible() || win.driven
-    || Date.now() < quietUntil || Date.now() - lastEventAt < QUIET_BEFORE_VISIT * 60e3) return; // later, when it is calm
+  if (config.visits === false || visit || party || ball || menuOpen || awayTold || !win.isVisible() || win.asleep || allPets().some((w) => w.driven)
+    || Date.now() < quietUntil || aiBusy()) return; // later: the AI is working, or they are in the middle of something
   startVisit();
 }
 
@@ -1017,20 +1061,31 @@ function copyPrompt(id) {
 function gallery() {
   refreshPets();
   const pet = currentPet();
-  return { max: MAX_CREW + 1, pets: [...pets].sort((a, b) => b.at - a.at).map((p) => ({ ...petMessage(p), main: p === pet, mine: canDelete(p), on: p === pet || crew.some((w) => w.petId === p.id) })) };
+  return { max: MAX_CREW + 1, update: updateState(), pets: [...pets].sort((a, b) => b.at - a.at).map((p) => ({ ...petMessage(p), main: p === pet, on: p === pet || crew.some((w) => w.petId === p.id) })) };
 }
 ipcMain.handle('gallery', gallery);
 ipcMain.handle('gallery-do', async (_e, what, id) => {
   refreshPets();
   const pet = pets.find((p) => p.id === id);
   if (what === 'import') await importFromFile(windows.gallery);
+  else if (what === 'delete') { const gone = deletable().find((p) => p.id === id); if (gone) await removePet(gone); }
   else if (pet) {
     if (what === 'export') await exportToFile(pet, windows.gallery);
-    else if (what === 'delete') { if (canDelete(pet)) await removePet(pet); }
+    else if (what === 'main') { if (crew.some((c) => c.petId === id)) choosePet(id); }
     else if (what === 'summon') { setVisible(true); addCompanion(id); savePosition(); }
     else if (what === 'out') { const w = currentPet().id === id ? win : crew.find((c) => c.petId === id); if (w) takeOut(w); }
   }
   return gallery();
+});
+ipcMain.on('update-app', () => updateApp());
+// Right-click on one of its pets
+ipcMain.on('gallery-menu', (e, id) => {
+  const w = windows.gallery, pet = pets.find((p) => p.id === id);
+  if (!pet || !w || e.sender !== w.webContents) return;
+  const menu = Menu.buildFromTemplate([{ label: canDelete(pet) ? `Borrar a ${pet.name}…` : `${pet.name} no se puede borrar desde aquí`, enabled: canDelete(pet), click: () => deletePet(pet) }]);
+  menu.on('menu-will-show', () => { menuOpen = true; });
+  menu.on('menu-will-close', () => { menuOpen = false; });
+  menu.popup({ window: w });
 });
 // The one that acts out each field in "Crear mascota": always the pet of the app.
 ipcMain.handle('example-pet', () => petMessage(bundledPets().find((p) => p.id === DEFAULT_PET)));
@@ -1095,8 +1150,10 @@ ipcMain.handle('phrases-assign', (_e, petId, id) => assignPhrases(petId, id));
 ipcMain.on('scale-done', () => { if (win) { allPets().forEach((w) => keepOnScreen(w)); savePosition(); } });
 
 app.whenReady().then(() => {
+  if (LEAVING) return;
   nativeTheme.themeSource = 'dark'; // title bars and lists of the app windows
   loadConfig();
+  if (adoptFamily(config)) saveConfig();
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: false, name: 'electron.app.Claude Pets' }); // its old name: two would start
   setStartsAtLogin(config.autostart !== false); // on by default; re-registered so it points at this exe
   pets = discoverPets();
@@ -1116,6 +1173,11 @@ app.whenReady().then(() => {
   setInterval(watchAway, 1000);
   setInterval(watchTyping, 400);
   setInterval(checkFriday, 10000);
+  setTimeout(() => {
+    checkUpdate(); // after it says hello
+    fs.rm(path.join(app.getPath('temp'), `SlopPets-${app.getVersion()}.exe`), { force: true }, () => {}); // the installer that brought this version
+  }, 10000);
+  setInterval(checkUpdate, CHECK_EVERY);
   // Global: it takes Ctrl+M away from other apps while SlopPets runs.
   if (!globalShortcut.register(TOGGLE_KEY, () => setVisible(!win.isVisible())))
     console.error(`No pude registrar ${TOGGLE_KEY}: otra app ya lo usa`);
