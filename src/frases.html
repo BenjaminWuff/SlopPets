@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Frases</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <h1>Frases</h1>
+  <p>Elige qué dice cada mascota. Los cambios se guardan solos.</p>
+  <section class="card">
+    <h2>Tus mascotas</h2>
+    <div class="pets heads-pets"><span>Mascota</span><span>Al aparecer</span><span>Durante el día</span></div>
+    <div id="pets" class="pets"></div>
+    <p id="hello-status" class="status error" role="alert"></p>
+    <p id="muted" class="status error" hidden>Los globitos están apagados, así que no dirá nada. Se activan con clic derecho → Personalizar → Frases → Mostrar globitos.</p>
+  </section>
+  <section class="card">
+    <h2>Plantillas</h2>
+    <div id="phrases"></div>
+  </section>
+  <script src="phrase-editor.js"></script>
+  <script src="frases.js"></script>
+</body>
+</html>

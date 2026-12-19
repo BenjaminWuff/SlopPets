@@ -1,0 +1,7 @@
+{
+  "id": "tanque-t-34",
+  "displayName": "Tanque T-34",
+  "description": "Mascota creada con Claude Pets",
+  "chromaKey": "#FF00FF",
+  "move": "roll"
+}

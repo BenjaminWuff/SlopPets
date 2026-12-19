@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Crear mascota</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: blob:">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="creator">
+  <aside>
+    <h1 id="title">Crear mascota</h1>
+    <ol id="steps" class="steps">
+      <li aria-current="step"><strong>Descríbela</strong><span>Con el nombre basta. Mientras más cuentes, más se parece.</span></li>
+      <li><strong>Gemini la dibuja</strong><span>Gratis, con un texto que la app te copia. Subes la imagen y listo.</span></li>
+    </ol>
+    <figure id="example" class="stage" hidden><canvas id="preview" aria-hidden="true"></canvas><figcaption id="doing"></figcaption></figure>
+    <section id="pending" hidden>
+      <h2>Les falta su imagen</h2>
+      <div id="pending-list"></div>
+    </section>
+  </aside>
+
+  <main>
+  <div id="step-form">
+  <form id="form">
+
+    <section class="card">
+      <h2>Personaje</h2>
+      <label>Nombre<input name="name" maxlength="40" required autofocus autocomplete="off" placeholder="Ej: Don Bigote"></label>
+      <label>¿Cómo es?<input name="look" maxlength="300" autocomplete="off" placeholder="Ej: gato naranjo gordo, con corbata y ojeras"></label>
+      <p class="hint">Si tienes una foto o un dibujo del personaje, en el paso 2 se lo adjuntas a Gemini. Es opcional, pero sale mucho más parecido.</p>
+      <fieldset>
+        <legend>¿Cómo se mueve?</legend>
+        <div class="choices">
+          <label><input type="radio" name="move" data-state="running-right" value="walk" checked>Camina<small>Tiene piernas</small></label>
+          <label><input type="radio" name="move" data-state="running-right" value="roll">Rueda<small>Ruedas u orugas</small></label>
+          <label><input type="radio" name="move" data-state="running-right" value="fly">Vuela<small>O flota</small></label>
+        </div>
+      </fieldset>
+      <label>Su gracia<input name="gag" data-state="jumping" maxlength="300" autocomplete="off" placeholder="Ej: bota un vaso y se ríe"></label>
+    </section>
+
+    <details class="card">
+      <summary>Más acciones <small>(opcional)</small></summary>
+      <p>Lo que dejes vacío usa lo que sale en gris.</p>
+      <div class="pairs">
+      <label>Saludando<input name="waving" data-state="waving" maxlength="300" autocomplete="off" placeholder="saluda de forma exagerada"></label>
+      <label>Trabajando<input name="running" data-state="running" maxlength="300" autocomplete="off" placeholder="teclea furioso en un laptop, transpirando"></label>
+      <label>Cuando algo falla<input name="failed" data-state="failed" maxlength="300" autocomplete="off" placeholder="le explota algo en la cara y queda chamuscado"></label>
+      <label>Esperándote<input name="waiting" data-state="waiting" maxlength="300" autocomplete="off" placeholder="aburrido, mirando la hora"></label>
+      <label>Leyendo o buscando<input name="review" data-state="review" maxlength="300" autocomplete="off" placeholder="mira por una lupa con cara de sospecha"></label>
+      <label>Sin hacer nada<input name="idle" data-state="idle" maxlength="300" autocomplete="off" placeholder="un gesto muy suyo"></label>
+      <label>Al moverse<input name="walking" data-state="running-right" maxlength="300" autocomplete="off" placeholder="normal, sin nada especial"></label>
+      </div>
+    </details>
+  </form>
+
+  <details class="card">
+    <summary>Frases <small>(opcional)</small></summary>
+    <label>Al aparecer<input name="hello" form="form" maxlength="120" autocomplete="off" placeholder="Ej: ¡Llegó la ley! (vacío: una distinta cada vez)"></label>
+    <p class="hint">Durante el día dice las de esta plantilla. Tus plantillas quedan guardadas para otras mascotas.</p>
+    <div id="phrases"></div>
+  </details>
+
+  <footer>
+    <button type="submit" form="form" class="primary">Crear y copiar prompt</button>
+    <button type="button" id="cancel">Cancelar</button>
+    <span id="error" class="error" role="alert"></span>
+  </footer>
+  </div>
+
+  <div id="step-image" hidden>
+    <h2 id="step-title"></h2>
+    <p id="step-text">Paso 2 de 2. Apenas la subas, aparece en tu pantalla.</p>
+    <section class="card">
+      <h3>1. Pídesela a Gemini</h3>
+      <ol id="ask" class="how"></ol>
+      <p id="reference" class="tip"><strong>Recomendado:</strong> antes de mandarlo, adjunta también una foto o un dibujo del personaje. Es opcional, pero sale mucho más parecido.</p>
+      <div class="row buttons"><button type="button" id="gemini" class="primary">Abrir Gemini</button><button type="button" id="sheet" hidden>Copiar su imagen</button><button type="button" id="copy">Copiar prompt</button><span id="copied" class="status" role="status"></span></div>
+    </section>
+    <section class="card">
+      <h3>2. Sube lo que te dio</h3>
+      <p>Da lo mismo el nombre del archivo. Tiene que traer 24 poses: 6 filas de 4. Si alguna salió cortada o repetida, pídele en el mismo chat que la corrija.</p>
+      <label id="drop" class="drop"><input type="file" id="file" accept="image/png,image/jpeg,image/webp"><strong>Elige la imagen o arrástrala aquí</strong><small>PNG, JPG o WEBP. También puedes pegarla con Ctrl+V.</small></label>
+      <p id="image-error" class="status error" role="alert"></p>
+    </section>
+    <footer><button type="button" id="later">Seguir después</button><span id="later-text" class="status">Queda guardada en Crear mascota.</span></footer>
+  </div>
+  </main>
+  <script src="layout.js"></script>
+  <script src="chroma.js"></script>
+  <script src="poses.js"></script>
+  <script src="motion.js"></script>
+  <script src="sheet.js"></script>
+  <script src="player.js"></script>
+  <script src="phrase-editor.js"></script>
+  <script src="creator.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "claude-pets",
+  "version": "0.2.0",
+  "description": "Mascota de escritorio que reacciona a Claude Code y Codex, compatible con las Codex Pets",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/selfcheck.js",
+    "install-hooks": "node tools/install-hooks.js",
+    "uninstall-hooks": "node tools/install-hooks.js --uninstall",
+    "package": "electron-packager . \"SlopPets\" --platform=win32 --arch=x64 --out=dist --overwrite --icon=assets/icon.ico --ignore=^/dist --ignore=^/test --ignore=^/mascotas --ignore=^/familia --ignore=^/tools",
+    "installer": "npx -y innosetup-compiler@6.3.1 tools/installer.iss",
+    "release": "node tools/release.js",
+    "installer-familia": "npx -y innosetup-compiler@6.3.1 tools/installer-familia.iss"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^18.4.4",
+    "electron": "^33.4.11"
+  },
+  "overrides": {
+    "yauzl": "^3.2.0"
+  }
+}

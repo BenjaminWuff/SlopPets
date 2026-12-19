@@ -1,0 +1,9 @@
+{
+  "id": "don-sonda",
+  "displayName": "Big S",
+  "hello": "¡A trabajar! Necesito un nuevo yate.",
+  "description": "Mascota creada con Claude Pets",
+  "chromaKey": "#FF00FF",
+  "poses": 16,
+  "move": "walk"
+}

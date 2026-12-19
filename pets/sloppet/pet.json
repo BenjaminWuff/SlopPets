@@ -1,0 +1,7 @@
+{
+  "id": "sloppet",
+  "displayName": "SlopPet",
+  "description": "La mascota de SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk"
+}

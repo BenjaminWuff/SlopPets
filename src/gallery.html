@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Invocar mascota</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file:">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="gallery">
+  <header>
+    <div>
+      <h1>Invocar mascota</h1>
+      <p id="count" role="status"></p>
+    </div>
+    <input id="search" type="search" placeholder="Buscar por nombre" aria-label="Buscar mascota" autocomplete="off" spellcheck="false" autofocus>
+    <button type="button" id="import">Importar mascota</button>
+    <button type="button" id="create" class="primary">Crear mascota</button>
+  </header>
+  <main id="pets" class="grid"></main>
+  <p id="empty" class="empty" hidden></p>
+  <dialog id="sure" aria-labelledby="sure-title" aria-describedby="sure-text">
+    <form method="dialog">
+      <h2 id="sure-title"></h2>
+      <p id="sure-text">Desaparece de SlopPets, con su imagen y sus poses. Lo único que queda es su carpeta en la Papelera de Windows, hasta que la vacíes.</p>
+      <div class="row"><button value="" autofocus>Cancelar</button><button value="yes" class="danger">Borrar para siempre</button></div>
+    </form>
+  </dialog>
+  <script src="layout.js"></script>
+  <script src="chroma.js"></script>
+  <script src="poses.js"></script>
+  <script src="motion.js"></script>
+  <script src="sheet.js"></script>
+  <script src="player.js"></script>
+  <script src="gallery.js"></script>
+</body>
+</html>

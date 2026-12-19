@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Conectar el navegador</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="web">
+  <div id="steps">
+    <h1>Conectar el navegador</h1>
+    <p>Tu mascota reaccionará a ChatGPT, Gemini y Claude. Se hace una sola vez.</p>
+    <section class="card">
+      <h2>1. Abre la página de extensiones</h2>
+      <p>Elige tu navegador. En la ventana que se abre, aprieta <kbd>Ctrl</kbd>+<kbd>V</kbd> y <kbd>Enter</kbd>.</p>
+      <div id="browsers" class="row"></div>
+      <p id="copied" class="status" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>2. Activa “Modo de desarrollador”</h2>
+      <p>Es un interruptor en esa misma página: arriba a la derecha en Chrome, a la izquierda en Edge.</p>
+    </section>
+    <section class="card">
+      <h2>3. Arrastra este bichito a la página</h2>
+      <div id="tile" class="tile" draggable="true"><img src="../extension/icon.png" alt="" draggable="false"><span>Arrástrame y suéltame<br>en la página de extensiones</span></div>
+      <details>
+        <summary>¿No resulta arrastrar?</summary>
+        <p>En esa página aprieta “Cargar descomprimida” (o “Cargar desempaquetada”). Se abre una ventana para elegir carpeta: en el campo “Carpeta” pega la ruta y acepta.</p>
+        <div class="row"><button type="button" id="path">Copiar la ruta</button><span id="path-copied" class="status" role="status"></span></div>
+      </details>
+    </section>
+    <p class="waitweb" role="status">Esperando a tu navegador… Esta ventana avisa sola cuando quede listo.</p>
+  </div>
+  <div id="done" class="done" role="status" hidden>
+    <img src="../extension/icon.png" alt="">
+    <h1>Listo, quedó conectado</h1>
+    <p>Pregúntale algo a ChatGPT, Gemini o Claude y mira a tu mascota.</p>
+    <button type="button" id="close" class="primary">Cerrar</button>
+  </div>
+  <p class="privacy">La extensión solo ve cuándo empieza y termina cada respuesta. No lee lo que escribes ni lo que te responden.</p>
+  <script src="web.js"></script>
+</body>
+</html>

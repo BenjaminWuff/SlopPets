@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "SlopPets",
+  "version": "1.0",
+  "description": "Le avisa a tu mascota cuándo responden ChatGPT, Gemini y Claude en el navegador. No lee lo que escribes ni lo que responden.",
+  "permissions": [
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*",
+    "https://claude.ai/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}

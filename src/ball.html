@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } body { cursor: grab; } body.pressed { cursor: grabbing; } body.held { background: rgba(0, 0, 0, .01); } /* so Windows gives it the mouse everywhere */ #field { display: block; width: 100vw; height: 100vh; } #ball { background: rgba(0, 0, 0, .01); } /* a little room around it to catch it */ #ball, #shade { position: absolute; top: 0; left: 0; } #shade { border-radius: 50%; background: rgb(20, 16, 40); }</style>
+</head>
+<body>
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div id="shade" aria-hidden="true"></div>
+  <canvas id="ball" aria-hidden="true"></canvas>
+  <script src="game.js"></script>
+  <script src="ball.js"></script>
+</body>
+</html>

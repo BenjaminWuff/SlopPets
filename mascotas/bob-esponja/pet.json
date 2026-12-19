@@ -1,0 +1,7 @@
+{
+  "id": "bob-esponja",
+  "displayName": "Bob Esponja",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk"
+}

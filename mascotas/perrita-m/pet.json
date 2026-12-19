@@ -1,0 +1,8 @@
+{
+  "id": "perrita-m",
+  "displayName": "Perrita M",
+  "description": "Mascota creada con Claude Pets",
+  "chromaKey": "#FF00FF",
+  "poses": 16,
+  "move": "walk"
+}

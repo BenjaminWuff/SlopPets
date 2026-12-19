@@ -1,0 +1,8 @@
+{
+  "id": "hatsune-miku",
+  "displayName": "Hatsune Miku",
+  "description": "Mascota creada con SlopPets",
+  "chromaKey": "#FF00FF",
+  "move": "walk",
+  "spritesheetPath": "spritesheet.jpg"
+}
