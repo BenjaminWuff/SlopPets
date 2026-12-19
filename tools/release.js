@@ -35,3 +35,7 @@ const hasFamily = fs.existsSync(family) && fs.readdirSync(family, { withFileType
 if (!hasFamily) console.log('(No hay mascotas en familia/: no armé el instalador de la familia.)');
 else if (run('npm', ['run', 'installer-familia']).status !== 0) console.error('\nLa versión está publicada, pero falló el instalador de la familia: corre npm run installer-familia.');
 else console.log(`Instalador de la familia ${version}: dist\\Instalar SlopPets (familia).exe (solo en este PC, no se sube).`);
+// and its variants
+for (const f of hasFamily ? fs.readdirSync(family).filter((n) => n.endsWith('.iss')) : []) {
+  if (run('npx', ['-y', 'innosetup-compiler@6.3.1', `familia/${f}`]).status !== 0) console.error(`\nFalló el instalador familia/${f}.`);
+}

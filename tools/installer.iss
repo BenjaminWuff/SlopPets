@@ -30,8 +30,15 @@ OutputDir=..\dist
 #else
 #define NotThese ""
 #endif
+; Other family ones: a familia\*.iss (not in git) with its own FamilyName and the family pets to leave out, ",\folder"
+#ifndef FamilyName
+#define FamilyName "familia"
+#endif
+#ifndef NotFamily
+#define NotFamily ""
+#endif
 #ifdef Familia
-OutputBaseFilename=Instalar SlopPets (familia)
+OutputBaseFilename=Instalar SlopPets ({#FamilyName})
 #else
 OutputBaseFilename=Instalar SlopPets
 #endif
@@ -53,7 +60,7 @@ Source: "{#App}\*"; DestDir: "{app}"; Excludes: "\resources\app\node_modules"; F
 ; A pet whose folder is already there is left alone, whole: one more picture in it would replace its drawing. They stay after uninstalling. Prompts and old pictures stay home.
 Source: "..\mascotas\*"; DestDir: "{%USERPROFILE}\.claude-pets\pets"; Excludes: "*.bak,*.zip,PROMPT.txt,\index.json{#NotThese}"; Check: NewPet; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs
 #ifdef Familia
-Source: "..\familia\*"; DestDir: "{%USERPROFILE}\.claude-pets\pets"; Excludes: "*.bak,*.zip,PROMPT.txt,\familia.json"; Check: NewPet; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs
+Source: "..\familia\*"; DestDir: "{%USERPROFILE}\.claude-pets\pets"; Excludes: "*.bak,*.zip,PROMPT.txt,\familia.json,\*.iss{#NotFamily}"; Check: NewPet; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs
 ; Its phrases, and which pets to leave out (src/familia.js)
 Source: "..\familia\familia.json"; DestDir: "{%USERPROFILE}\.claude-pets"; Flags: ignoreversion uninsneveruninstall
 #endif
