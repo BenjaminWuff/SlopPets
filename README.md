@@ -57,7 +57,7 @@ npm run package
 
 **Instalador para compartir:** después de `npm run package`, `npm run installer` crea `dist\Instalar SlopPets.exe` (receta en `tools\installer.iss`). Lleva la app y las mascotas públicas de `mascotas/`. Si SlopPets ya está instalada, la actualiza (y la cierra antes, si está abierta). No pide administrador, no toca las mascotas que la otra persona ya tenga, aunque se llamen igual, y al desinstalar se las deja. Antes de compartir una versión nueva, sube `version` en `package.json`. Antes de desinstalar, hay que desconectar Claude Code y Codex desde *Configuración*. No está firmado: Windows puede mostrar una advertencia.
 
-**Instalador de la familia:** `npm run installer-familia` crea `dist\Instalar SlopPets (familia).exe`: lo mismo, más las mascotas de la carpeta `familia/`. Esa carpeta no va a git ni a GitHub (está en `.gitignore`), así que sus mascotas solo viajan en ese instalador. Para agregar una, copia su carpeta (con `pet.json` y su imagen) a `familia/` y vuelve a armarlo. Es la misma app: quien lo instale recibe las actualizaciones públicas con *Actualizar SlopPets* y conserva sus mascotas familiares.
+**Instalador de la familia:** `npm run installer-familia` crea `dist\Instalar SlopPets (familia).exe`: lo mismo, más las mascotas de la carpeta `familia/`. Esa carpeta no va a git ni a GitHub (está en `.gitignore`), así que sus mascotas solo viajan en ese instalador. Para agregar una, copia su carpeta (con `pet.json` y su imagen) a `familia/` y vuelve a armarlo. Es la misma app y se actualiza igual: quien lo instale recibe las versiones nuevas y las mascotas públicas con *Actualizar SlopPets*, y conserva sus mascotas familiares. La única diferencia son esas mascotas extra al instalar.
 
 Para desarrollo:
 
@@ -82,7 +82,7 @@ Necesita que el repo sea público. No usa la API de GitHub (que limita a 60 cons
 npm run release -- "qué trae de nuevo"
 ```
 
-Arma el instalador y lo sube como *Release* con `gh`. **Mascotas nuevas para todos:** copia su carpeta (con `pet.json` y su imagen) a `mascotas/`, corre `npm run mascotas` (actualiza `mascotas/index.json`; `npm test` falla si se te olvida), y haz commit y push. No hace falta una versión nueva. Las familiares van en `familia/`, nunca en `mascotas/`.
+Arma el instalador y lo sube como *Release* con `gh`. De paso arma el de la familia con la misma versión, que queda solo en `dist\` y no se sube. **Mascotas nuevas para todos:** copia su carpeta (con `pet.json` y su imagen) a `mascotas/`, corre `npm run mascotas` (actualiza `mascotas/index.json`; `npm test` falla si se te olvida), y haz commit y push. No hace falta una versión nueva. Las familiares van en `familia/`, nunca en `mascotas/`.
 
 ## Conectarla a Claude Code o a Codex
 

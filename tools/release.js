@@ -28,3 +28,10 @@ fs.copyFileSync(path.join(root, 'dist', 'Instalar SlopPets.exe'), path.join(root
 const made = run('gh', ['release', 'create', tag, path.join('dist', INSTALLER), '--title', `SlopPets ${version}`, '--notes', notes, '--target', sha]);
 if (made.status !== 0) stop('No pude crear la versión en GitHub.');
 console.log(`\nListo: SlopPets ${version} publicada. "Actualizar SlopPets" ya la ofrece.`);
+
+// The family installer, same version, so the one you share is never behind. It stays on this PC: never uploaded.
+const family = path.join(root, 'familia');
+const hasFamily = fs.existsSync(family) && fs.readdirSync(family, { withFileTypes: true }).some((d) => d.isDirectory() && fs.existsSync(path.join(family, d.name, 'pet.json')));
+if (!hasFamily) console.log('(No hay mascotas en familia/: no armé el instalador de la familia.)');
+else if (run('npm', ['run', 'installer-familia']).status !== 0) console.error('\nLa versión está publicada, pero falló el instalador de la familia: corre npm run installer-familia.');
+else console.log(`Instalador de la familia ${version}: dist\\Instalar SlopPets (familia).exe (solo en este PC, no se sube).`);
